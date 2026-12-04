@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Moyenne — IPSA Aéro 1 (Semestre 1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        aero: {
+                            950: '#060c18',
+                            900: '#0b1528',
+                            800: '#13223f',
+                            700: '#1d3461',
+                            600: '#274785',
+                            500: '#0ea5e9',
+                            400: '#38bdf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar & subtle utility styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-aero-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-sky-500 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Modal for Reset Confirmation -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-aero-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
+                <div class="p-2.5 bg-rose-100 dark:bg-rose-950/80 rounded-xl">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Réinitialiser toutes les notes ?</h3>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+                Cette action effacera définitivement toutes les notes saisies dans les 4 Unités d'Enseignement du Semestre 1. Pensez à exporter vos données en JSON avant si vous souhaitez les conserver.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="cancel-reset-btn" class="px-4 py-2.5 text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                    Annuler
+                </button>
+                <button id="confirm-reset-btn" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 transition">
+                    Tout effacer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-aero-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <!-- Brand & Program Info -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-aero-700 via-aero-600 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 shrink-0">
+                        <!-- Aerospace / Trajectory SVG Icon -->
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                IPSA <span class="text-sky-600 dark:text-sky-400">Aéro 1</span> — Moyenne S1
+                            </h1>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
+                                Promo 2031 • 2026-2027
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Cycle Ingénieur • Fiche de programme officielle (30 ECTS)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Controls -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="export-btn" title="Exporter mes notes au format JSON" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 transition">
+                        <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span class="hidden sm:inline">Exporter</span>
+                    </button>
+
+                    <label for="import-input" title="Importer une sauvegarde JSON" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 transition">
+                        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span class="hidden sm:inline">Importer</span>
+                        <input type="file" id="import-input" accept=".json" class="hidden">
+                    </label>
+
+                    <button id="open-reset-btn" title="Réinitialiser toutes les notes" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        <span class="hidden sm:inline">Réinitialiser</span>
+                    </button>
+
+                    <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></div>
+
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" aria-label="Changer le thème" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 transition">
+                        <svg id="sun-icon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg id="moon-icon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- Top Overview Dashboard (General Average + 4 UE Summary Cards) -->
+        <section aria-label="Synthèse des résultats du Semestre 1" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- General Semester 1 Card -->
+            <div class="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-aero-900 via-aero-800 to-slate-900 text-white p-6 sm:p-7 shadow-xl border border-slate-700/60 flex flex-col justify-between">
+                <!-- Decorative Flight Path SVG -->
+                <svg class="absolute -right-8 -bottom-8 w-56 h-56 text-sky-400/10 pointer-events-none" viewBox="0 0 200 200" fill="none">
+                    <circle cx="100" cy="100" r="85" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/>
+                    <circle cx="100" cy="100" r="55" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M20 150 Q 100 20 180 80" stroke="currentColor" stroke-width="2.5"/>
+                </svg>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-300 bg-sky-500/15 px-3 py-1 rounded-full border border-sky-400/25">
+                            Moyenne Générale • Semestre 1
+                        </span>
+                        <span id="total-ects-badge" class="text-xs font-mono font-semibold text-slate-300 bg-white/10 px-2.5 py-1 rounded-lg">
+                            0 / 30 ECTS validés
+                        </span>
+                    </div>
+
+                    <div class="flex items-baseline gap-3 mt-4">
+                        <span id="global-average-value" class="text-5xl sm:text-6xl font-extrabold font-mono tracking-tight text-white">
+                            --.--
+                        </span>
+                        <span class="text-xl sm:text-2xl font-semibold text-slate-400">/ 20</span>
+                    </div>
+
+                    <div id="global-status-banner" class="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-slate-200 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span>Saisissez vos premières notes ci-dessous</span>
+                    </div>
+                </div>
+
+                <!-- Semester Evaluation Progress Bar -->
+                <div class="mt-6 pt-5 border-t border-white/10">
+                    <div class="flex items-center justify-between text-xs text-slate-300 mb-2">
+                        <span>Avancement des évaluations S1 (pondéré ECTS)</span>
+                        <span id="global-progress-text" class="font-mono font-semibold text-sky-300">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-950/60 rounded-full overflow-hidden p-0.5">
+                        <div id="global-progress-bar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2.5">
+                        Calcul pondéré sur les 4 UE (13 + 8 + 4 + 5 = 30 ECTS). Seuil de validation d'une UE : 10,00 / 20.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4 UE Quick Overview Grid -->
+            <div id="ue-summary-grid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Detailed UE & Modules Section -->
+        <section aria-label="Détail des Unités d'Enseignement et Modules" id="ue-containers" class="space-y-8">
+            <!-- Populated dynamically via JS -->
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-aero-900/50 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <p>
+                Basé sur la fiche de programme officielle <strong>IPSA Cycle Ingénieur Aéro 1 (2026-2027)</strong> — Semestre 1 (30 ECTS).
+            </p>
+            <p class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Sauvegarde automatique active dans votre navigateur
+            </p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        /**
+         * Official IPSA Aéro 1 (2026-2027) Semester 1 Curriculum Structure
+         */
+        const CURRICULUM_S1 = [
+            {
+                id: 'UE_PSF_11',
+                code: 'UE PSF 11',
+                title: 'Sciences fondamentales',
+                ects: 13,
+                accent: 'sky',
+                modules: [
+                    {
+                        id: 'Ma111',
+                        code: 'Ma111',
+                        name: 'Algèbre',
+                        weightPercent: 35,
+                        evalHint: 'CC, Colles, DS (2h), Partiel (3h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Ma112',
+                        code: 'Ma112',
+                        name: 'Analyse',
+                        weightPercent: 35,
+                        evalHint: 'TP, DS (2h), Partiel (3h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Ma110p',
+                        code: 'Ma110p',
+                        name: 'Piscines de sciences et méthodologie',
+                        weightPercent: 30,
+                        evalHint: 'TP, CC, Partiel (2h)',
+                        type: 'standard'
+                    }
+                ]
+            },
+            {
+                id: 'UE_PSI_11',
+                code: 'UE PSI 11',
+                title: "Sciences de l'ingénieur",
+                ects: 8,
+                accent: 'indigo',
+                modules: [
+                    {
+                        id: 'Phy111',
+                        code: 'Phy111',
+                        name: 'Mécanique du point 1',
+                        weightPercent: 50,
+                        evalHint: 'TP, Projet, DS (2h), Partiel (2h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'El111',
+                        code: 'El111',
+                        name: 'Electrocinétique 1',
+                        weightPercent: 32,
+                        evalHint: 'TP, DS (1h), Partiel (2h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'In111',
+                        code: 'In111',
+                        name: 'Algorithmique & langage Python 1',
+                        weightPercent: 18,
+                        evalHint: 'CC, DS (1h), Partiel (1h)',
+                        type: 'standard'
+                    }
+                ]
+            },
+            {
+                id: 'UE_PAS_11',
+                code: 'UE PAS 11',
+                title: 'Aéronautique et spatial',
+                ects: 4,
+                accent: 'cyan',
+                modules: [
+                    {
+                        id: 'Ae110',
+                        code: 'Aé110',
+                        name: 'Aérospatial durable',
+                        weightPercent: 24,
+                        evalHint: 'Badges TEDS, Partiel (1h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Ae111',
+                        code: 'Aé111',
+                        name: 'Introduction au monde aéronautique et spatial',
+                        weightPercent: 43,
+                        evalHint: 'DS (1h), Partiel (2h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Gp111',
+                        code: 'Gp111',
+                        name: 'Projets aérospatiaux',
+                        weightPercent: 33,
+                        evalHint: 'Projet (18h encadrées)',
+                        type: 'standard'
+                    }
+                ]
+            },
+            {
+                id: 'UE_PSHL_11',
+                code: 'UE PSHL 11',
+                title: 'Sciences Humaines et Langues',
+                ects: 5,
+                accent: 'amber',
+                modules: [
+                    {
+                        id: 'Sh111',
+                        code: 'Sh111',
+                        name: "Philosophie des sciences et des techniques pour l'ingénieur aérospatial : origines et fondements",
+                        weightPercent: 28,
+                        evalHint: 'Badges TEDS, CC, Khôlle, Partiel (2h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Sh113',
+                        code: 'Sh113',
+                        name: 'Projet à Impact',
+                        weightPercent: 13,
+                        evalHint: 'Rapport de projet',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'Sh112',
+                        code: 'Sh112',
+                        name: 'Enseignement Voltaire',
+                        weightPercent: 0,
+                        evalHint: 'CC, Partiel (1h) — Validation sans impact (0%)',
+                        type: 'zero_weight'
+                    },
+                    {
+                        id: 'La111',
+                        code: 'La111',
+                        name: 'English for aeronautics and space 1 - Piscines ANG',
+                        weightPercent: 59,
+                        evalHint: 'POV, DS (TOEIC blanc 2h), Partiel (2h)',
+                        type: 'standard'
+                    },
+                    {
+                        id: 'LaT5-1',
+                        code: 'LaT5-1',
+                        name: 'Seconde langue ou anglais renforcé',
+                        weightPercent: 0,
+                        evalHint: 'Piscines — Barème officiel Art. 6 : +0,5 à +2 pts bonus sur l’UE',
+                        type: 'bonus'
+                    }
+                ]
+            }
+        ];
+
+        const STORAGE_KEY = 'ipsa_aero1_s1_grades_v1';
+
+        /**
+         * Application State
+         * grades: { [moduleId]: Array<{ id: string, label: string, value: string, max: number, isCustomMax: boolean, coef: 1 | 2 | 3 }> }
+         * bonusConfig: { enabled: boolean }
+         */
+        let appState = {
+            grades: {},
+            bonusConfig: {
+                enabled: true
+            },
+            darkMode: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        };
+
+        /**
+         * Utility: Generate unique ID
+         */
+        function generateId() {
+            return 'g_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+        }
+
+        /**
+         * Utility: Format number to 2 decimal places (French comma)
+         */
+        function formatGrade(val) {
+            if (val === null || val === undefined || isNaN(val)) return '--.--';
+            return val.toFixed(2).replace('.', ',');
+        }
+
+        /**
+         * Utility: Toast Notification
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 text-white border-slate-700 dark:bg-aero-800 dark:border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * Persistence: Load & Save
+         */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        appState.grades = parsed.grades || {};
+                        if (parsed.bonusConfig) {
+                            appState.bonusConfig = {
+                                enabled: parsed.bonusConfig.enabled !== undefined ? parsed.bonusConfig.enabled : true
+                            };
+                        }
+                        if (typeof parsed.darkMode === 'boolean') {
+                            appState.darkMode = parsed.darkMode;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error('Erreur lors du chargement des données :', e);
+            }
+
+            // Ensure every module exists in appState.grades and migrate legacy entries
+            CURRICULUM_S1.forEach(ue => {
+                ue.modules.forEach(mod => {
+                    if (!Array.isArray(appState.grades[mod.id])) {
+                        appState.grades[mod.id] = [];
+                    } else {
+                        appState.grades[mod.id] = appState.grades[mod.id].map(entry => {
+                            const parsedMax = parseFloat(entry.max);
+                            const validMax = (!isNaN(parsedMax) && parsedMax > 0) ? parsedMax : 20;
+                            const isCustom = typeof entry.isCustomMax === 'boolean'
+                                ? entry.isCustomMax
+                                : (validMax !== 20 && validMax !== 10);
+                            return {
+                                ...entry,
+                                max: validMax,
+                                isCustomMax: isCustom
+                            };
+                        });
+                    }
+                });
+            });
+
+            applyTheme();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Erreur lors de la sauvegarde :', e);
+            }
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            if (appState.darkMode) {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        }
+
+        /**
+         * Grade Calculation Engine
+         */
+        function getNormalizedGradeOn20(entry) {
+            const rawVal = String(entry.value).replace(',', '.').trim();
+            if (rawVal === '') return null;
+            const num = parseFloat(rawVal);
+            const scaleMax = parseFloat(entry.max);
+
+            if (isNaN(num) || isNaN(scaleMax) || scaleMax <= 0) return null;
+            if (num < 0 || num > scaleMax) return null;
+
+            return (num / scaleMax) * 20;
+        }
+
+        function computeModuleAverage(moduleId) {
+            const entries = appState.grades[moduleId] || [];
+            let weightedSum = 0;
+            let totalCoef = 0;
+            let validCount = 0;
+
+            for (const entry of entries) {
+                const normalizedOn20 = getNormalizedGradeOn20(entry);
+                const coef = [1, 2, 3].includes(Number(entry.coef)) ? Number(entry.coef) : 1;
+
+                if (normalizedOn20 !== null) {
+                    weightedSum += normalizedOn20 * coef;
+                    totalCoef += coef;
+                    validCount++;
+                }
+            }
+
+            if (totalCoef === 0) {
+                return { average: null, totalCoef: 0, validCount: 0 };
+            }
+
+            return {
+                average: weightedSum / totalCoef,
+                totalCoef,
+                validCount
+            };
+        }
+
+        /**
+         * Official IPSA Article 6 Bonus Scale (2026-2027) for LaT5-1
+         */
+        function computeLanguageBonusPoints(avg) {
+            if (avg === null || isNaN(avg) || avg < 10) return 0;
+            if (avg < 12.5) return 0.5;
+            if (avg < 15) return 1.0;
+            if (avg < 17.5) return 1.5;
+            return 2.0;
+        }
+
+        function computeUEAverage(ue) {
+            let weightedSum = 0;
+            let evaluatedWeightPercent = 0;
+            let bonusPoints = 0;
+
+            for (const mod of ue.modules) {
+                const modResult = computeModuleAverage(mod.id);
+
+                if (mod.type === 'standard' && mod.weightPercent > 0) {
+                    if (modResult.average !== null) {
+                        weightedSum += modResult.average * mod.weightPercent;
+                        evaluatedWeightPercent += mod.weightPercent;
+                    }
+                } else if (mod.type === 'bonus') {
+                    // Bonus module (LaT5-1): Official Article 6 tiered scale on UE PSHL 11
+                    if (appState.bonusConfig.enabled && modResult.average !== null) {
+                        bonusPoints = computeLanguageBonusPoints(modResult.average);
+                    }
+                }
+            }
+
+            if (evaluatedWeightPercent === 0) {
+                return {
+                    average: null,
+                    baseAverage: null,
+                    bonusPoints,
+                    evaluatedPercent: 0
+                };
+            }
+
+            const baseAverage = weightedSum / evaluatedWeightPercent;
+            const finalAverage = Math.min(20, baseAverage + bonusPoints);
+
+            return {
+                average: finalAverage,
+                baseAverage,
+                bonusPoints,
+                evaluatedPercent: evaluatedWeightPercent
+            };
+        }
+
+        function computeGlobalResults() {
+            let ectsWeightedSum = 0;
+            let evaluatedEcts = 0;
+            let validatedEcts = 0;
+            let weightedProgressSum = 0;
+            const totalS1Ects = 30;
+
+            const ueResults = {};
+
+            for (const ue of CURRICULUM_S1) {
+                const res = computeUEAverage(ue);
+                ueResults[ue.id] = res;
+
+                weightedProgressSum += (res.evaluatedPercent / 100) * ue.ects;
+
+                if (res.average !== null) {
+                    ectsWeightedSum += res.average * ue.ects;
+                    evaluatedEcts += ue.ects;
+                    if (res.average >= 10) {
+                        validatedEcts += ue.ects;
+                    }
+                }
+            }
+
+            const globalAverage = evaluatedEcts > 0 ? (ectsWeightedSum / evaluatedEcts) : null;
+            const globalProgressPercent = Math.round((weightedProgressSum / totalS1Ects) * 100);
+
+            return {
+                globalAverage,
+                evaluatedEcts,
+                validatedEcts,
+                globalProgressPercent,
+                ueResults
+            };
+        }
+
+        /**
+         * Color Helpers based on grade value
+         */
+        function getGradeBadgeClasses(avg) {
+            if (avg === null) {
+                return 'bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400 border-slate-200 dark:border-slate-700';
+            }
+            if (avg >= 14) {
+                return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70';
+            }
+            if (avg >= 10) {
+                return 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300 border-sky-200 dark:border-sky-800/70';
+            }
+            if (avg >= 8) {
+                return 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800/70';
+            }
+            return 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800/70';
+        }
+
+        /**
+         * Render Initial DOM Structure
+         */
+        function renderInitialLayout() {
+            const summaryGrid = document.getElementById('ue-summary-grid');
+            const ueContainers = document.getElementById('ue-containers');
+
+            // 1. Render Top 4 UE Summary Cards
+            summaryGrid.innerHTML = CURRICULUM_S1.map(ue => `
+                <a href="#section-${ue.id}" class="group block rounded-2xl bg-white dark:bg-aero-900/90 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-sky-400/60 dark:hover:border-sky-500/50 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400">${ue.code}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${ue.ects} ECTS</span>
+                            </div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 mt-1 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                                ${ue.title}
+                            </h2>
+                        </div>
+                        <div id="summary-ue-avg-${ue.id}" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-400 dark:text-slate-500">
+                            --.--
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
+                            <span id="summary-ue-status-${ue.id}">Aucune note</span>
+                            <span id="summary-ue-pct-${ue.id}" class="font-mono font-medium">0% évalué</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="summary-ue-bar-${ue.id}" class="h-full rounded-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </a>
+            `).join('');
+
+            // 2. Render Detailed UE Sections & Module Cards
+            ueContainers.innerHTML = CURRICULUM_S1.map(ue => `
+                <div id="section-${ue.id}" class="scroll-mt-24 rounded-3xl bg-white dark:bg-aero-900 border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <!-- UE Header Bar -->
+                    <div class="bg-slate-50/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-5 sm:px-7 py-5 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="px-3 py-1 rounded-xl text-xs font-extrabold font-mono tracking-wide bg-aero-800 text-white dark:bg-sky-500/20 dark:text-sky-300 border border-transparent dark:border-sky-500/30">
+                                    ${ue.code}
+                                </span>
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                                    ${ue.title}
+                                </h2>
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    ${ue.ects} Crédits ECTS
+                                </span>
+                            </div>
+                            <p id="ue-detail-sub-${ue.id}" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                                Pondération ECUE : ${ue.modules.filter(m => m.weightPercent > 0).map(m => `${m.code} (${m.weightPercent}%)`).join(' • ')}
+                            </p>
+                        </div>
+
+                        <!-- UE Live Average Pill -->
+                        <div class="flex items-center gap-3">
+                            <div id="ue-bonus-pill-${ue.id}" class="hidden px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
+                                +0,00 pt bonus
+                            </div>
+                            <div id="ue-header-badge-${ue.id}" class="px-4 py-2 rounded-2xl border flex items-baseline gap-1.5 transition-colors bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400 border-slate-200 dark:border-slate-700">
+                                <span class="text-xs font-semibold uppercase tracking-wider opacity-80 mr-1">Moyenne UE</span>
+                                <span id="ue-header-avg-${ue.id}" class="text-2xl font-extrabold font-mono">--.--</span>
+                                <span class="text-xs font-semibold opacity-75">/ 20</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modules Grid inside UE -->
+                    <div class="p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-2 gap-5">
+                        ${ue.modules.map(mod => renderModuleCardShell(mod)).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Render initial grade rows for each module
+            CURRICULUM_S1.forEach(ue => {
+                ue.modules.forEach(mod => {
+                    renderModuleGrades(mod.id);
+                });
+            });
+        }
+
+        function renderModuleCardShell(mod) {
+            const isBonus = mod.type === 'bonus';
+            const isZeroWeight = mod.type === 'zero_weight';
+
+            let weightBadgeHtml = '';
+            if (isBonus) {
+                weightBadgeHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">Points Bonus</span>`;
+            } else if (isZeroWeight) {
+                weightBadgeHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400">0% (Validation)</span>`;
+            } else {
+                weightBadgeHtml = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-sky-100 text-sky-800 dark:bg-sky-950/90 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">Coeff. ECUE : ${mod.weightPercent}%</span>`;
+            }
+
+            return `
+                <article class="rounded-2xl bg-slate-50/70 dark:bg-aero-950/60 border border-slate-200/80 dark:border-slate-800/90 p-4 sm:p-5 flex flex-col justify-between transition-all hover:border-slate-300 dark:hover:border-slate-700">
+                    <div>
+                        <!-- Module Top Header -->
+                        <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-200/70 dark:border-slate-800/80">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold font-mono px-2 py-0.5 rounded-md bg-slate-800 text-white dark:bg-slate-700 dark:text-slate-100">
+                                        ${mod.code}
+                                    </span>
+                                    ${weightBadgeHtml}
+                                </div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-snug pt-0.5">
+                                    ${mod.name}
+                                </h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Évaluations prévues : ${mod.evalHint}
+                                </p>
+                            </div>
+
+                            <!-- Module Average Display -->
+                            <div class="shrink-0 text-right">
+                                <div id="mod-avg-badge-${mod.id}" class="inline-flex items-baseline gap-1 px-3 py-1.5 rounded-xl border font-mono transition-colors bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400 border-slate-200 dark:border-slate-700">
+                                    <span id="mod-avg-${mod.id}" class="text-lg sm:text-xl font-extrabold">--.--</span>
+                                    <span class="text-[11px] font-semibold opacity-75">/20</span>
+                                </div>
+                                <div id="mod-coef-sum-${mod.id}" class="text-[11px] text-slate-400 mt-1 font-mono">
+                                    0 note
+                                </div>
+                            </div>
+                        </div>
+
+                        ${isBonus ? `
+                        <!-- Official Article 6 Bonus Scale Display for LaT5-1 -->
+                        <div class="mt-3 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-2 cursor-pointer font-medium text-amber-900 dark:text-amber-200">
+                                    <input type="checkbox" id="bonus-enabled-checkbox" ${appState.bonusConfig.enabled ? 'checked' : ''} class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4">
+                                    <span>Appliquer le bonus Art. 6 sur l'UE PSHL 11</span>
+                                </label>
+                                <span id="lat5-active-bonus-badge" class="font-mono font-bold px-2 py-0.5 rounded-md bg-amber-200/70 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200">
+                                    Bonus : +0,00 pt
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-5 gap-1 text-center font-mono text-[10px] sm:text-[11px] pt-1 border-t border-amber-200/70 dark:border-amber-800/50 text-amber-900 dark:text-amber-200">
+                                <div class="p-1 rounded bg-white/70 dark:bg-aero-900/60">
+                                    <div class="opacity-75">&lt; 10</div>
+                                    <div class="font-bold">0</div>
+                                </div>
+                                <div class="p-1 rounded bg-white/70 dark:bg-aero-900/60">
+                                    <div class="opacity-75">[10 ; 12,5[</div>
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-400">+0,5</div>
+                                </div>
+                                <div class="p-1 rounded bg-white/70 dark:bg-aero-900/60">
+                                    <div class="opacity-75">[12,5 ; 15[</div>
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-400">+1</div>
+                                </div>
+                                <div class="p-1 rounded bg-white/70 dark:bg-aero-900/60">
+                                    <div class="opacity-75">[15 ; 17,5[</div>
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-400">+1,5</div>
+                                </div>
+                                <div class="p-1 rounded bg-white/70 dark:bg-aero-900/60">
+                                    <div class="opacity-75">[17,5 ; 20]</div>
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-400">+2</div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        <!-- Grades List Container -->
+                        <div id="grades-list-${mod.id}" class="mt-3.5 space-y-2.5">
+                            <!-- Grade rows injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Add Grade Button -->
+                    <div class="mt-4 pt-2">
+                        <button type="button" onclick="addGrade('${mod.id}')" class="w-full py-2.5 px-4 rounded-xl border border-dashed border-sky-300 dark:border-sky-700/70 bg-sky-50/50 hover:bg-sky-100/80 dark:bg-sky-950/30 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Ajouter une note (Coef 1, 2 ou 3)</span>
+                        </button>
+                    </div>
+                </article>
+            `;
+        }
+
+        /**
+         * Render Grade Rows for a Specific Module
+         */
+        function renderModuleGrades(moduleId) {
+            const container = document.getElementById(`grades-list-${moduleId}`);
+            if (!container) return;
+
+            const grades = appState.grades[moduleId] || [];
+
+            if (grades.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 px-3 rounded-xl bg-white/60 dark:bg-aero-900/40 border border-slate-200/60 dark:border-slate-800/60 text-xs text-slate-400 dark:text-slate-500">
+                        Aucune note enregistrée pour ce module. Cliquez ci-dessous pour en ajouter une.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = grades.map((g, index) => {
+                const currentMax = (!isNaN(parseFloat(g.max)) && parseFloat(g.max) > 0) ? parseFloat(g.max) : 20;
+                const isCustom = Boolean(g.isCustomMax) || (currentMax !== 20 && currentMax !== 10);
+                const normalizedOn20 = getNormalizedGradeOn20(g);
+                const showConvertedBadge = currentMax !== 20 && normalizedOn20 !== null;
+
+                return `
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white dark:bg-aero-900 p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs transition-all" data-grade-id="${g.id}">
+                    <!-- Grade Index Badge -->
+                    <span class="text-[11px] font-mono font-semibold text-slate-400 w-6 text-center shrink-0">
+                        #${index + 1}
+                    </span>
+
+                    <!-- Optional Label (DS, Partiel, Colle, TP...) -->
+                    <input 
+                        type="text" 
+                        placeholder="Libellé (ex: DS, Partiel, TP...)" 
+                        value="${escapeHtml(g.label || '')}"
+                        oninput="updateGradeField('${moduleId}', '${g.id}', 'label', this.value)"
+                        class="flex-1 min-w-[110px] text-xs sm:text-sm bg-slate-50 dark:bg-aero-950/80 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500"
+                    />
+
+                    <!-- Grade Score + Scale Selector (/20, /10, or Custom) -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <input 
+                            id="grade-val-${g.id}"
+                            type="number" 
+                            step="0.01" 
+                            min="0" 
+                            max="${currentMax}" 
+                            placeholder="Note" 
+                            value="${g.value !== undefined && g.value !== null ? g.value : ''}"
+                            oninput="handleGradeValueInput('${moduleId}', '${g.id}', this)"
+                            class="w-16 sm:w-20 text-xs sm:text-sm font-mono font-bold text-right bg-slate-50 dark:bg-aero-950/80 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-1.5 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500"
+                        />
+
+                        <span class="text-xs font-mono font-bold text-slate-400">/</span>
+
+                        ${isCustom ? `
+                            <div class="inline-flex items-center bg-slate-50 dark:bg-aero-950/80 border border-sky-300 dark:border-sky-700/80 rounded-lg overflow-hidden">
+                                <input 
+                                    id="grade-custom-max-${g.id}"
+                                    type="number" 
+                                    step="0.5" 
+                                    min="0.5" 
+                                    placeholder="Max" 
+                                    aria-label="Barème personnalisé"
+                                    value="${g.max !== '' ? g.max : ''}"
+                                    oninput="handleCustomMaxInput('${moduleId}', '${g.id}', this)"
+                                    class="w-14 text-xs sm:text-sm font-mono font-bold bg-transparent px-2 py-1.5 text-sky-700 dark:text-sky-300 placeholder-slate-400 focus:outline-none"
+                                />
+                                <button 
+                                    type="button" 
+                                    onclick="resetToPresetScale('${moduleId}', '${g.id}')"
+                                    title="Revenir au choix /20 ou /10"
+                                    class="px-1.5 py-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-l border-slate-200 dark:border-slate-800 transition"
+                                >
+                                    ▾
+                                </button>
+                            </div>
+                        ` : `
+                            <select 
+                                aria-label="Barème de la note"
+                                onchange="handleScaleSelectChange('${moduleId}', '${g.id}', this.value)"
+                                class="text-xs sm:text-sm font-mono font-bold bg-slate-100/90 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer"
+                            >
+                                <option value="20" ${currentMax === 20 ? 'selected' : ''}>20</option>
+                                <option value="10" ${currentMax === 10 ? 'selected' : ''}>10</option>
+                                <option value="custom">Autre...</option>
+                            </select>
+                        `}
+
+                        <span id="grade-eq20-${g.id}" class="${showConvertedBadge ? 'inline-flex' : 'hidden'} items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60" title="Équivalent ramené sur 20">
+                            ${showConvertedBadge ? `=${formatGrade(normalizedOn20)}/20` : ''}
+                        </span>
+                    </div>
+
+                    <!-- Coefficient Selector (Strictly Coef 1, 2, or 3) -->
+                    <div class="shrink-0">
+                        <select 
+                            aria-label="Coefficient de la note"
+                            onchange="updateGradeField('${moduleId}', '${g.id}', 'coef', Number(this.value))"
+                            class="text-xs sm:text-sm font-semibold bg-sky-50/80 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/70 rounded-lg px-2.5 py-1.5 text-sky-800 dark:text-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer"
+                        >
+                            <option value="1" ${Number(g.coef) === 1 ? 'selected' : ''}>Coef 1</option>
+                            <option value="2" ${Number(g.coef) === 2 ? 'selected' : ''}>Coef 2</option>
+                            <option value="3" ${Number(g.coef) === 3 ? 'selected' : ''}>Coef 3</option>
+                        </select>
+                    </div>
+
+                    <!-- Delete Grade Button -->
+                    <button 
+                        type="button" 
+                        onclick="removeGrade('${moduleId}', '${g.id}')"
+                        title="Supprimer cette note"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/60 transition shrink-0"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        /**
+         * Update All Visual Indicators (Module Averages, UE Averages, Global Average)
+         */
+        function updateAllCalculations() {
+            const global = computeGlobalResults();
+
+            // 1. Update Global Banner
+            const globalAvgEl = document.getElementById('global-average-value');
+            const totalEctsEl = document.getElementById('total-ects-badge');
+            const globalStatusEl = document.getElementById('global-status-banner');
+            const globalProgTextEl = document.getElementById('global-progress-text');
+            const globalProgBarEl = document.getElementById('global-progress-bar');
+
+            globalAvgEl.textContent = formatGrade(global.globalAverage);
+            totalEctsEl.textContent = `${global.validatedEcts} / 30 ECTS validés`;
+            globalProgTextEl.textContent = `${global.globalProgressPercent}%`;
+            globalProgBarEl.style.width = `${global.globalProgressPercent}%`;
+
+            if (global.globalAverage === null) {
+                globalStatusEl.innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>Saisissez vos premières notes ci-dessous</span>
+                `;
+                globalStatusEl.className = 'mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-slate-200 border border-white/10';
+            } else if (global.globalAverage >= 10) {
+                const mention = global.globalAverage >= 16 ? 'Très Bien' :
+                                global.globalAverage >= 14 ? 'Bien' :
+                                global.globalAverage >= 12 ? 'Assez Bien' : 'Admis';
+                globalStatusEl.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span>Semestre validé (${mention}) • ${global.evaluatedEcts}/30 ECTS évalués</span>
+                `;
+                globalStatusEl.className = 'mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30';
+            } else {
+                globalStatusEl.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                    <span>Moyenne inférieure à 10,00/20 • ${global.evaluatedEcts}/30 ECTS évalués</span>
+                `;
+                globalStatusEl.className = 'mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/30';
+            }
+
+            // 2. Update Each UE & Its Modules
+            for (const ue of CURRICULUM_S1) {
+                const ueRes = global.ueResults[ue.id];
+
+                // Summary card updates
+                const sumAvgEl = document.getElementById(`summary-ue-avg-${ue.id}`);
+                const sumStatusEl = document.getElementById(`summary-ue-status-${ue.id}`);
+                const sumPctEl = document.getElementById(`summary-ue-pct-${ue.id}`);
+                const sumBarEl = document.getElementById(`summary-ue-bar-${ue.id}`);
+
+                sumAvgEl.textContent = formatGrade(ueRes.average);
+                sumPctEl.textContent = `${ueRes.evaluatedPercent}% évalué`;
+                sumBarEl.style.width = `${ueRes.evaluatedPercent}%`;
+
+                if (ueRes.average === null) {
+                    sumAvgEl.className = 'text-xl sm:text-2xl font-extrabold font-mono text-slate-400 dark:text-slate-500';
+                    sumStatusEl.textContent = 'En attente de notes';
+                    sumStatusEl.className = 'text-slate-500 dark:text-slate-400';
+                    sumBarEl.className = 'h-full rounded-full bg-slate-400 transition-all duration-300';
+                } else if (ueRes.average >= 10) {
+                    sumAvgEl.className = 'text-xl sm:text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400';
+                    sumStatusEl.textContent = `UE validée (+${ue.ects} ECTS)`;
+                    sumStatusEl.className = 'font-semibold text-emerald-600 dark:text-emerald-400';
+                    sumBarEl.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+                } else {
+                    sumAvgEl.className = 'text-xl sm:text-2xl font-extrabold font-mono text-rose-600 dark:text-rose-400';
+                    sumStatusEl.textContent = 'UE non validée (< 10)';
+                    sumStatusEl.className = 'font-semibold text-rose-600 dark:text-rose-400';
+                    sumBarEl.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+                }
+
+                // Detailed UE header badge
+                const headerBadgeEl = document.getElementById(`ue-header-badge-${ue.id}`);
+                const headerAvgEl = document.getElementById(`ue-header-avg-${ue.id}`);
+                const bonusPillEl = document.getElementById(`ue-bonus-pill-${ue.id}`);
+
+                headerAvgEl.textContent = formatGrade(ueRes.average);
+                headerBadgeEl.className = `px-4 py-2 rounded-2xl border flex items-baseline gap-1.5 transition-colors ${getGradeBadgeClasses(ueRes.average)}`;
+
+                if (bonusPillEl) {
+                    if (ueRes.bonusPoints > 0) {
+                        bonusPillEl.textContent = `+${formatGrade(ueRes.bonusPoints)} pt bonus`;
+                        bonusPillEl.classList.remove('hidden');
+                    } else {
+                        bonusPillEl.classList.add('hidden');
+                    }
+                }
+
+                // Update Modules inside UE
+                for (const mod of ue.modules) {
+                    const modRes = computeModuleAverage(mod.id);
+                    const modAvgEl = document.getElementById(`mod-avg-${mod.id}`);
+                    const modBadgeEl = document.getElementById(`mod-avg-badge-${mod.id}`);
+                    const modCoefSumEl = document.getElementById(`mod-coef-sum-${mod.id}`);
+
+                    if (mod.type === 'bonus') {
+                        const activeBonusBadge = document.getElementById('lat5-active-bonus-badge');
+                        if (activeBonusBadge) {
+                            const pts = appState.bonusConfig.enabled ? computeLanguageBonusPoints(modRes.average) : 0;
+                            activeBonusBadge.textContent = pts > 0 ? `Bonus : +${formatGrade(pts)} pt` : 'Bonus : +0,00 pt';
+                        }
+                    }
+
+                    if (modAvgEl && modBadgeEl && modCoefSumEl) {
+                        modAvgEl.textContent = formatGrade(modRes.average);
+                        modBadgeEl.className = `inline-flex items-baseline gap-1 px-3 py-1.5 rounded-xl border font-mono transition-colors ${getGradeBadgeClasses(modRes.average)}`;
+
+                        if (modRes.validCount === 0) {
+                            modCoefSumEl.textContent = '0 note valide';
+                        } else {
+                            const plural = modRes.validCount > 1 ? 's' : '';
+                            modCoefSumEl.textContent = `${modRes.validCount} note${plural} (Σ coef: ${modRes.totalCoef})`;
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * User Actions: Add, Update, Remove Grades
+         */
+        window.addGrade = function(moduleId) {
+            if (!appState.grades[moduleId]) {
+                appState.grades[moduleId] = [];
+            }
+            appState.grades[moduleId].push({
+                id: generateId(),
+                label: '',
+                value: '',
+                max: 20,
+                isCustomMax: false,
+                coef: 1
+            });
+            saveState();
+            renderModuleGrades(moduleId);
+            updateAllCalculations();
+
+            // Focus the newly added score input for rapid entry
+            const listEl = document.getElementById(`grades-list-${moduleId}`);
+            if (listEl) {
+                const inputs = listEl.querySelectorAll('input[type="number"]');
+                if (inputs.length > 0) {
+                    inputs[inputs.length - 1].focus();
+                }
+            }
+        };
+
+        window.updateGradeField = function(moduleId, gradeId, field, value) {
+            const list = appState.grades[moduleId];
+            if (!list) return;
+            const item = list.find(g => g.id === gradeId);
+            if (!item) return;
+
+            item[field] = value;
+            saveState();
+            updateAllCalculations();
+        };
+
+        function syncGradeRowValidationAndBadge(gradeItem) {
+            const valInputEl = document.getElementById(`grade-val-${gradeItem.id}`);
+            const eqBadgeEl = document.getElementById(`grade-eq20-${gradeItem.id}`);
+            const scaleMax = parseFloat(gradeItem.max);
+            const hasValidMax = !isNaN(scaleMax) && scaleMax > 0;
+
+            if (valInputEl) {
+                if (hasValidMax) {
+                    valInputEl.setAttribute('max', String(scaleMax));
+                }
+                const valStr = String(gradeItem.value ?? '').trim();
+                const num = parseFloat(valStr.replace(',', '.'));
+                const isInvalid = valStr !== '' && (isNaN(num) || num < 0 || !hasValidMax || num > scaleMax);
+
+                if (isInvalid) {
+                    valInputEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+                } else {
+                    valInputEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/30');
+                }
+            }
+
+            if (eqBadgeEl) {
+                const normalized = getNormalizedGradeOn20(gradeItem);
+                if (hasValidMax && scaleMax !== 20 && normalized !== null) {
+                    eqBadgeEl.textContent = `=${formatGrade(normalized)}/20`;
+                    eqBadgeEl.classList.remove('hidden');
+                    eqBadgeEl.classList.add('inline-flex');
+                } else {
+                    eqBadgeEl.classList.add('hidden');
+                    eqBadgeEl.classList.remove('inline-flex');
+                }
+            }
+        }
+
+        window.handleGradeValueInput = function(moduleId, gradeId, inputEl) {
+            const list = appState.grades[moduleId];
+            if (!list) return;
+            const item = list.find(g => g.id === gradeId);
+            if (!item) return;
+
+            item.value = inputEl.value;
+            syncGradeRowValidationAndBadge(item);
+            saveState();
+            updateAllCalculations();
+        };
+
+        window.handleScaleSelectChange = function(moduleId, gradeId, selectedValue) {
+            const list = appState.grades[moduleId];
+            if (!list) return;
+            const item = list.find(g => g.id === gradeId);
+            if (!item) return;
+
+            if (selectedValue === 'custom') {
+                item.isCustomMax = true;
+                if (item.max === 20 || item.max === 10) {
+                    item.max = 30;
+                }
+                saveState();
+                renderModuleGrades(moduleId);
+                const customInput = document.getElementById(`grade-custom-max-${gradeId}`);
+                if (customInput) {
+                    customInput.focus();
+                    customInput.select();
+                }
+            } else {
+                item.isCustomMax = false;
+                item.max = Number(selectedValue);
+                saveState();
+                renderModuleGrades(moduleId);
+            }
+
+            syncGradeRowValidationAndBadge(item);
+            updateAllCalculations();
+        };
+
+        window.handleCustomMaxInput = function(moduleId, gradeId, inputEl) {
+            const list = appState.grades[moduleId];
+            if (!list) return;
+            const item = list.find(g => g.id === gradeId);
+            if (!item) return;
+
+            const parsed = parseFloat(inputEl.value);
+            if (inputEl.value === '' || isNaN(parsed) || parsed <= 0) {
+                inputEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+                item.max = inputEl.value;
+            } else {
+                inputEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/30');
+                item.max = parsed;
+            }
+
+            syncGradeRowValidationAndBadge(item);
+            saveState();
+            updateAllCalculations();
+        };
+
+        window.resetToPresetScale = function(moduleId, gradeId) {
+            const list = appState.grades[moduleId];
+            if (!list) return;
+            const item = list.find(g => g.id === gradeId);
+            if (!item) return;
+
+            item.isCustomMax = false;
+            item.max = 20;
+            saveState();
+            renderModuleGrades(moduleId);
+            syncGradeRowValidationAndBadge(item);
+            updateAllCalculations();
+        };
+
+        window.removeGrade = function(moduleId, gradeId) {
+            if (!appState.grades[moduleId]) return;
+            appState.grades[moduleId] = appState.grades[moduleId].filter(g => g.id !== gradeId);
+            saveState();
+            renderModuleGrades(moduleId);
+            updateAllCalculations();
+        };
+
+        /**
+         * Event Listeners Initialization
+         */
+        function attachEventListeners() {
+            // Dark Mode Toggle
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                appState.darkMode = !appState.darkMode;
+                applyTheme();
+                saveState();
+            });
+
+            // Bonus controls (LaT5-1)
+            attachBonusListenersOnly();
+
+            // Export JSON
+            document.getElementById('export-btn').addEventListener('click', () => {
+                const payload = {
+                    program: 'IPSA_AERO1_S1_2026_2027',
+                    exportedAt: new Date().toISOString(),
+                    grades: appState.grades,
+                    bonusConfig: appState.bonusConfig
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `moyenne_ipsa_aero1_s1_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Sauvegarde JSON exportée avec succès !', 'success');
+            });
+
+            // Import JSON
+            document.getElementById('import-input').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const parsed = JSON.parse(event.target.result);
+                        if (!parsed || typeof parsed.grades !== 'object') {
+                            throw new Error('Format de fichier invalide.');
+                        }
+
+                        CURRICULUM_S1.forEach(ue => {
+                            ue.modules.forEach(mod => {
+                                if (Array.isArray(parsed.grades[mod.id])) {
+                                    appState.grades[mod.id] = parsed.grades[mod.id].map(item => {
+                                        const parsedMax = parseFloat(item.max);
+                                        const validMax = (!isNaN(parsedMax) && parsedMax > 0) ? parsedMax : 20;
+                                        return {
+                                            id: item.id || generateId(),
+                                            label: String(item.label || ''),
+                                            value: item.value !== undefined ? String(item.value) : '',
+                                            max: validMax,
+                                            isCustomMax: typeof item.isCustomMax === 'boolean'
+                                                ? item.isCustomMax
+                                                : (validMax !== 20 && validMax !== 10),
+                                            coef: [1, 2, 3].includes(Number(item.coef)) ? Number(item.coef) : 1
+                                        };
+                                    });
+                                } else {
+                                    appState.grades[mod.id] = [];
+                                }
+                            });
+                        });
+
+                        if (parsed.bonusConfig) {
+                            appState.bonusConfig.enabled = Boolean(parsed.bonusConfig.enabled);
+                        }
+
+                        saveState();
+                        renderInitialLayout();
+                        attachBonusListenersOnly();
+                        updateAllCalculations();
+                        showToast('Notes importées avec succès !', 'success');
+                    } catch (err) {
+                        showToast('Impossible de lire ce fichier JSON.', 'error');
+                    } finally {
+                        e.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            // Reset Modal Controls
+            const modal = document.getElementById('reset-modal');
+            document.getElementById('open-reset-btn').addEventListener('click', () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                CURRICULUM_S1.forEach(ue => {
+                    ue.modules.forEach(mod => {
+                        appState.grades[mod.id] = [];
+                        renderModuleGrades(mod.id);
+                    });
+                });
+                saveState();
+                updateAllCalculations();
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                showToast('Toutes les notes ont été réinitialisées.', 'info');
+            });
+        }
+
+        function attachBonusListenersOnly() {
+            const bonusCheckbox = document.getElementById('bonus-enabled-checkbox');
+            if (bonusCheckbox) {
+                bonusCheckbox.addEventListener('change', (e) => {
+                    appState.bonusConfig.enabled = e.target.checked;
+                    saveState();
+                    updateAllCalculations();
+                });
+            }
+        }
+
+        // Bootstrap Application on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderInitialLayout();
+            attachEventListeners();
+            updateAllCalculations();
+        });
+    </script>
+</body>
+</html>
